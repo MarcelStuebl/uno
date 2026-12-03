@@ -265,14 +265,12 @@ public class GameLogic {
             // Cancel the UNO countdown if it's still active
             gameTable.cancelUnoCountdown();
 
-            String notificationText;
             if (msg.didSayUno()) {
-                notificationText = msg.username() + ": UNO!";
-            } else {
-                notificationText = msg.username() + " forgot to say UNO!";
+                gameTable.showUnoCall(msg.username());
+                return;
             }
 
-            gameTable.getYourTurnLabel().setText(notificationText);
+            gameTable.getYourTurnLabel().setText(msg.username() + " forgot to say UNO!");
 
             // After 2 seconds, restore the turn label to its correct state
             Timeline timeline = new Timeline(

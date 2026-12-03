@@ -55,6 +55,8 @@ public class GameTable implements Initializable {
 
     private PlayerHandController handController;
     private CardAnimationController cardAnimation;
+    private LightningController lightning;
+    private UnoCallController unoCall;
 
     @FXML
     private StackPane enemy1;
@@ -87,6 +89,8 @@ public class GameTable implements Initializable {
         gameLogic = new GameLogic(this);
         handController = new PlayerHandController(this, client);
         cardAnimation = new CardAnimationController(root, handController);
+        lightning = new LightningController(root);
+        unoCall = new UnoCallController(root);
         gameOverController = new GameOverController(this, client);
 
         Platform.runLater(() -> {
@@ -409,7 +413,16 @@ public class GameTable implements Initializable {
      */
     void animatePlay(Card card, Integer playerIndex) {
         Image front = cardStack.loadStackImage(card);
-        Runnable onLanded = () -> cardStack.placeOnStack(card, front);
+        boolean hasLightning = card.getCardValue() == 14 && card.getChosenColour() != null;
+        if (hasLightning) {
+            lightning.prepare();
+        }
+        Runnable onLanded = () -> {
+            cardStack.placeOnStack(card, front);
+            if (hasLightning) {
+                lightning.strike(cardStack.getVisual(), card.getChosenColour());
+            }
+        };
 
         if (player.getPlayerIndex().equals(playerIndex)) {
             cardAnimation.playFromOwnHand(card, front, cardStack.getVisual(), onLanded);
@@ -651,6 +664,13 @@ public class GameTable implements Initializable {
         }
 
         Platform.runLater(() -> yourTurnLabel.setText(a ? "Your Turn!" : ""));
+    }
+
+    /**
+     * Announces that a player said UNO.
+     */
+    void showUnoCall(String username) {
+        unoCall.show(username);
     }
 
     /**
