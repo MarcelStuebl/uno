@@ -2,11 +2,14 @@ package htl.steyr.uno.GameTableClasses.controller;
 
 import htl.steyr.uno.GameTableClasses.Card;
 import htl.steyr.uno.GameTableClasses.GameTable;
+import htl.steyr.uno.GameTableClasses.Player;
 import htl.steyr.uno.UiStyleUtil;
 import htl.steyr.uno.client.Client;
 import javafx.animation.ScaleTransition;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
@@ -87,6 +90,53 @@ public final class PlayerHandController {
 
     public VBox getHandNode() {
         return handVBox;
+    }
+
+    /**
+     * Returns the displayed card, or null if it is not part of the displayed hand.
+     */
+    Node getCardNode(Card card) {
+        int index = gameTable.getPlayer().getHand().indexOf(card);
+        if (handVBox == null || index < 0) {
+            return null;
+        }
+        // The hand may have been rebuilt in this pulse, so its cards have no position yet.
+        gameTable.getRoot().applyCss();
+        gameTable.getRoot().layout();
+        HBox row = (HBox) handVBox.getChildren().get(index / MAX_CARDS_PER_ROW);
+        return ((Button) row.getChildren().get(index % MAX_CARDS_PER_ROW)).getGraphic();
+    }
+
+    /**
+     * Calculates where a drawn card will lie in the hand, as scene coordinates of its center.
+     *
+     * @param cardsInFlight cards that will be added to the hand before this one
+     * @return the position, or null if the hand is not displayed yet
+     */
+    Point2D getFutureCardCenter(Card card, List<Card> cardsInFlight) {
+        if (handVBox == null || handVBox.getChildren().isEmpty()) {
+            return null;
+        }
+
+        List<Card> futureHand = new ArrayList<>(gameTable.getPlayer().getHand());
+        futureHand.addAll(cardsInFlight);
+        futureHand.add(card);
+        futureHand.sort(Player.HAND_ORDER);
+
+        int index = futureHand.indexOf(card);
+        int rowNumber = index / MAX_CARDS_PER_ROW;
+        int cardsInRow = Math.min(futureHand.size() - rowNumber * MAX_CARDS_PER_ROW, MAX_CARDS_PER_ROW);
+
+        // The hand may have been rebuilt in this pulse, so its cards have no size yet.
+        gameTable.getRoot().applyCss();
+        gameTable.getRoot().layout();
+        HBox row = (HBox) handVBox.getChildren().get(Math.min(rowNumber, handVBox.getChildren().size() - 1));
+        // Layout values, because the bounds of a hovered card include its enlargement and shadow.
+        Button existingCard = (Button) row.getChildren().getFirst();
+        double centerY = existingCard.getLayoutY() + existingCard.getTranslateY() + existingCard.getHeight() / 2;
+        double distance = existingCard.getWidth() + calculateSpacing(cardsInRow);
+        double offsetFromCenter = (index % MAX_CARDS_PER_ROW - (cardsInRow - 1) / 2.0) * distance;
+        return row.localToScene(row.getWidth() / 2 + offsetFromCenter, centerY);
     }
 
     private HBox createOwnProfileDock() {
@@ -209,7 +259,7 @@ public final class PlayerHandController {
         return cardButton;
     }
 
-    private Image loadCardImage(Card card) {
+    Image loadCardImage(Card card) {
         String path = "/htl/steyr/uno/img/Uno_Cards/" + card.getCardColour() + "/" + card.getCardColour() + card.getCardValue() + ".png";
         Image image = readImage(path);
         if (image != null) {
