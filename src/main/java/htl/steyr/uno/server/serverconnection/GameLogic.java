@@ -27,6 +27,7 @@ public class GameLogic {
     private Integer lastStackInfo = 0;
     private Card currentCard;
     private Integer drawPenaltyValue = 0;
+    private boolean penaltyDrawRequired;
     private String currentColor = null;
     private final ArrayList<String> finishOrder = new ArrayList<>();
     private final LinkedHashSet<String> leftPlayers = new LinkedHashSet<>();
@@ -52,6 +53,7 @@ public class GameLogic {
         currentPlayerIndex = 0;
         directionClockwise = true;
         drawPenaltyValue = 0;
+        penaltyDrawRequired = false;
         currentColor = null;
         setCurrentCard(null);
         finishOrder.clear();
@@ -232,12 +234,20 @@ public class GameLogic {
             // Note: further handling is done after the card is applied below
         } else if (card.getCardValue() == 12) {
             drawPenaltyValue = (receivedDrawPenaltyValue != null && receivedDrawPenaltyValue > 0) ? receivedDrawPenaltyValue : 2;
+            penaltyDrawRequired = false;
         } else if (card.getCardValue() == 13) {
             drawPenaltyValue = 0;
         } else if (card.getCardValue() == 14) {
             drawPenaltyValue = (receivedDrawPenaltyValue != null && receivedDrawPenaltyValue > 0) ? receivedDrawPenaltyValue : 4;
+            penaltyDrawRequired = false;
+        } else if (card.getCardValue() == 15) {
+            drawPenaltyValue *= 2;
+            penaltyDrawRequired = true;
+        } else if (card.getCardValue() == 16) {
+            penaltyDrawRequired = false;
         } else {
             drawPenaltyValue = 0;
+            penaltyDrawRequired = false;
         }
 
         if (card.getCardColour().equals("black") && msg.chosenColor() != null && !msg.chosenColor().isBlank()) {
@@ -349,6 +359,12 @@ public class GameLogic {
     }
 
     private boolean isLegalCardPlay(Card card, String chosenColor) {
+        if ("violett".equals(card.getCardColour())) {
+            return drawPenaltyValue > 0
+                    && !penaltyDrawRequired
+                    && (card.getCardValue() == 15 || card.getCardValue() == 16);
+        }
+
         if (card.getCardColour().equals("black")) {
             if (card.getCardValue() != 13 && card.getCardValue() != 14) {
                 return false;
@@ -366,6 +382,10 @@ public class GameLogic {
             topCard = currentCard;
         }
         if (topCard == null) {
+            return false;
+        }
+
+        if (penaltyDrawRequired) {
             return false;
         }
 
@@ -466,6 +486,7 @@ public class GameLogic {
             addCardsToPlayer(player, card);
         }
         drawPenaltyValue = 0;
+        penaltyDrawRequired = false;
 
         // Drawing cards clears any pending UNO obligation
         pendingUnoPenalty.remove(player.getUsername());

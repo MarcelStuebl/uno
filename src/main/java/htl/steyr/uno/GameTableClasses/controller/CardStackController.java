@@ -52,27 +52,42 @@ public class CardStackController {
         GameTurnResponse turnResponse = getGameTable().getGameTurnResponse();
         Integer currentPenalty = turnResponse != null ? turnResponse.drawPenaltyValue() : 0;
         String currentColor = turnResponse != null ? turnResponse.currentColor() : null;
+        Card top = getTopCard();
 
-        // Wenn drawPenaltyValue > 0, darf nur +2 oder +4 gespielt werden!
+        if (currentPenalty != null && currentPenalty > 0
+                && top != null && "violett".equals(top.getCardColour()) && top.getCardValue() == 15) {
+            shakeHandButton(handButton);
+            return;
+        }
+
         if (currentPenalty != null && currentPenalty > 0) {
-            boolean isAllowedCard = c.getCardValue() == 12 || c.getCardValue() == 14;
-            if (!isAllowedCard) {
+            boolean isPenaltyCard = c.getCardValue() == 12 || c.getCardValue() == 14;
+            boolean isSpecialPenaltyCard = "violett".equals(c.getCardColour())
+                    && (c.getCardValue() == 15 || c.getCardValue() == 16);
+            if (!isPenaltyCard && !isSpecialPenaltyCard) {
                 shakeHandButton(handButton);
                 return;
             }
 
-            // +2 auf +2: erlaubt
-            // +4 auf +4: erlaubt
-            // +4 auf +2: erlaubt
-            // +2 auf +4: NICHT erlaubt
-            Card top = getTopCard();
+            if (isSpecialPenaltyCard) {
+                getGameTable().getGameLogic().playCard(c, currentPenalty);
+                return;
+            }
+
+            // +2 on +4 is not allowed.
             if (top != null && top.getCardValue() == 14 && c.getCardValue() == 12) {
                 shakeHandButton(handButton);
                 return;
             }
-        }
 
-        Card top = getTopCard();
+            if (c.getCardValue() == 12) {
+                getGameTable().getGameLogic().playCard(c, currentPenalty + 2);
+                return;
+            }
+        } else if ("violett".equals(c.getCardColour())) {
+            shakeHandButton(handButton);
+            return;
+        }
 
         // Keine Karte auf dem Stapel — erste Karte legen
         if (top == null) {

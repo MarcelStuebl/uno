@@ -18,9 +18,7 @@ public class CardDeck {
     }
 
 
-    /**
-     * Generates a standard UNO deck with 108 cards, including number cards, action cards, and wild cards.
-     */
+    /** Generates the standard UNO deck plus the violet penalty cards. */
     private void generateDeck() {
         stack.clear();
 
@@ -57,6 +55,12 @@ public class CardDeck {
         // 4× +4 Farbwahl
         for (int i = 0; i < 4; i++) {
             addCard(14, "black");
+        }
+
+        // 4× X2 and 4× self-block penalty pass cards
+        for (int i = 0; i < 4; i++) {
+            addCard(15, "violett");
+            addCard(16, "violett");
         }
     }
 

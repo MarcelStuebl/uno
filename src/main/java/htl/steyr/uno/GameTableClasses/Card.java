@@ -15,6 +15,8 @@ public class Card implements Serializable {
      * 12. Draw 2 Cards
      * 13. choose Colour
      * 14. Draw 4 and Choose Colour
+     * 15. Double the active draw penalty and force it to be drawn
+     * 16. Pass the active draw penalty to the next player
      */
     private final int CardValue;
     //Colours: yellow, green, blue, red
