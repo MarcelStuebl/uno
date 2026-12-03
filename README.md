@@ -99,27 +99,13 @@ Das vollständige Regelwerk findest du hier: [Regelwerk](./REGELWERK.md)
 3. Führe die `.exe` aus und folge dem Installationsassistenten
 4. Starte das Programm
 
-Zum Deinstallieren in Windows **Einstellungen → Apps → Installierte Apps** öffnen, bei **UNO** auf **⋯** klicken und **Deinstallieren** wählen.
+**Hinweis:** Die `.exe` ist nicht signiert. Windows kann deshalb beim Start die Meldung „Der Computer wurde durch Windows geschützt“ anzeigen. Klicke dann auf **Weitere Informationen** und **Trotzdem ausführen**.
 
 ---
 
 ## Datenschutz
 
 Das Spiel überträgt Daten an unseren Spielserver. Welche das sind, steht in der [Datenschutzerklärung / Privacy policy](PRIVACY.md).
-
----
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-The application is pending. Releases published so far are not signed yet.
-
-- Committers and reviewers: [Marcel Stübl](https://github.com/MarcelStuebl), [Moritz Raschko](https://github.com/1Mauritz2), [Jonas Fürlinger](https://github.com/DerSchnetzelhold), [Manuel Horeth](https://github.com/ManuelHoreth)
-- Approver: [Marcel Stübl](https://github.com/MarcelStuebl)
-- Privacy policy: [PRIVACY.md](PRIVACY.md)
-
-Releases are built from this repository by [GitHub Actions](.github/workflows/client-release.yml). Every signing request is approved manually.
 
 ---
 
