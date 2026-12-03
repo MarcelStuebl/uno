@@ -17,7 +17,7 @@ Das Projekt wurde innerhalb einer Zeitvorgabe von 2 Monaten gestartet und wird s
 ## WebSocket-Protokoll und Client-Integration
 
 Die vollständige Protokollspezifikation mit Nachrichtenübersichten und
-Ablaufdiagramm steht in [protocol.md](PROTOCOL.md).
+Ablaufdiagramm steht im [Wiki](https://github.com/MarcelStuebl/uno/wiki/Protokoll).
 
 Clients verbinden sich verschlüsselt per WebSocket (`wss://<server>`). Ein
 Reverse Proxy leitet die Verbindung an den Server auf **Port 59362** weiter.
@@ -197,9 +197,9 @@ uno/
 │       │   ├── GameLogic.java
 │       │   ├── Lobby.java
 │       │   ├── MailSender.java
-│       │   ├── PasswordForgotten.java
 │       │   ├── Server.java
-│       │   └── ServerSocketConnection.java
+│       │   ├── ServerSocketConnection.java
+│       │   └── VerificationCode.java
 │       ├── HelloApplication.java
 │       ├── Launcher.java
 │       ├── LobbyController.java
