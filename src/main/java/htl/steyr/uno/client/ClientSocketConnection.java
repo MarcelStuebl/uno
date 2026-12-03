@@ -73,6 +73,7 @@ public class ClientSocketConnection extends WebSocketClient implements Closeable
                 case "EmojiReactionResponse" -> emojiReactionResponse(JsonMessageCodec.convert(decoded, EmojiReactionResponse.class));
                 case "ForgotPasswordResponse" -> forgotPasswordResponse(JsonMessageCodec.convert(decoded, ForgotPasswordResponse.class));
                 case "CheckIfUserAlreadyExistsResponse" -> checkIfUserAlreadyExistsResponse(JsonMessageCodec.convert(decoded, CheckIfUserAlreadyExistsResponse.class));
+                case "GameStartCountdownResponse" -> gameStartCountdownResponse(JsonMessageCodec.convert(decoded, GameStartCountdownResponse.class));
                 case "StartGameResponse" -> startGameResponse(JsonMessageCodec.convert(decoded, StartGameResponse.class));
                 case "CreateAccountFailedResponse" -> createAccountFailedResponse(JsonMessageCodec.convert(decoded, CreateAccountFailedResponse.class));
                 case "CardAddResponse" -> cardAddResponse(JsonMessageCodec.convert(decoded, CardAddResponse.class));
@@ -187,6 +188,12 @@ public class ClientSocketConnection extends WebSocketClient implements Closeable
 
     private void startGameResponse(StartGameResponse msg) throws IOException {
         client.getLobbyWaitController().startGameResponse(msg);
+    }
+
+    private void gameStartCountdownResponse(GameStartCountdownResponse msg) {
+        if (client.getLobbyWaitController() != null) {
+            client.getLobbyWaitController().gameStartCountdownResponse(msg);
+        }
     }
 
     private void cardAddResponse(CardAddResponse msg) {

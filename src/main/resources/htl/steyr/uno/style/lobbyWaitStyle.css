@@ -237,6 +237,32 @@
     -fx-background-color: linear-gradient(to bottom, rgba(255, 110, 110, 1), rgba(230, 70, 70, 1));
 }
 
+.countdown-overlay {
+    -fx-background-color: transparent;
+}
+
+.countdown-card {
+    -fx-padding: 32 48 32 48;
+    -fx-background-color: transparent;
+    -fx-background-radius: 22;
+    -fx-border-color: transparent;
+    -fx-border-radius: 22;
+    -fx-effect: none;
+}
+
+.countdown-title {
+    -fx-text-fill: rgba(255, 255, 255, 0.9);
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.countdown-number {
+    -fx-text-fill: white;
+    -fx-font-size: 84px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(100, 180, 255, 0.45), 16, 0.2, 0, 0);
+}
+
 
 /* =========================
    SPIELER PANEL (KARTE)

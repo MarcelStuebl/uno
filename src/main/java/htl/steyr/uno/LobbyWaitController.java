@@ -4,6 +4,7 @@ import htl.steyr.uno.GameTableClasses.GameTable;
 import htl.steyr.uno.client.Client;
 import htl.steyr.uno.requests.client.ChangeLobbyConfigRequest;
 import htl.steyr.uno.requests.client.UserReadyRequest;
+import htl.steyr.uno.requests.server.GameStartCountdownResponse;
 import htl.steyr.uno.requests.server.LobbyInfoResponse;
 import htl.steyr.uno.requests.server.ReceiveChatMessageResponse;
 import htl.steyr.uno.requests.server.StartGameResponse;
@@ -75,6 +76,9 @@ public class LobbyWaitController implements Initializable {
     /** Container für den Chat-Bereich. */
     public StackPane chatBox;
 
+    @FXML private StackPane countdownOverlay;
+    @FXML private Label countdownLabel;
+
     /** Overlay für das Kick-Pop-up. */
     public StackPane kickPopupOverlay;
 
@@ -89,6 +93,10 @@ public class LobbyWaitController implements Initializable {
 
     /** Gibt an, ob das Fenster absichtlich geschlossen wurde (z.B. durch Lobby verlassen). */
     private boolean intentionalClose = false;
+
+    private boolean startCountdownRunning;
+    private int countdownSecondsRemaining;
+    private Timeline startCountdownTimeline;
 
     /** Steuert, ob der Chat-Bereich ein- oder ausgeklappt ist. */
     private final BooleanProperty chatExpanded = new SimpleBooleanProperty(false);
@@ -128,6 +136,10 @@ public class LobbyWaitController implements Initializable {
         Platform.runLater(() -> {
             if (readyButton.getScene() != null && readyButton.getScene().getWindow() != null) {
                 readyButton.getScene().getWindow().setOnCloseRequest(event -> {
+                    if (startCountdownRunning) {
+                        event.consume();
+                        return;
+                    }
                     if (!intentionalClose) onSceneClose();
                 });
             }
@@ -254,6 +266,7 @@ public class LobbyWaitController implements Initializable {
 
         readyButton.setVisible(true);
         readyButton.setDisable(!hasEnoughPlayersToStart);
+        readyButton.setText(currentPlayerReady ? "Nicht Bereit" : "Bereit");
         unoClassicButton.setDisable(!isHost);
         unoDosButton.setDisable(!isHost);
         openLobbyButton.setDisable(!isHost);
@@ -554,6 +567,7 @@ public class LobbyWaitController implements Initializable {
         playerListView.refresh();
         // Notify the server that the user is ready
         client.getConn().sendReadyRequest(new UserReadyRequest(true, client.getConn().getUser().getUsername()));
+        readyButton.setText("Nicht Bereit");
     }
 
     private void userNotReady(){
@@ -561,6 +575,8 @@ public class LobbyWaitController implements Initializable {
         playerListView.refresh();
         // Notify the server that the user is not ready
         client.getConn().sendReadyRequest(new UserReadyRequest(false, client.getConn().getUser().getUsername()));
+        readyButton.setText("Bereit");
+        cancelStartCountdown();
     }
 
 
@@ -612,12 +628,55 @@ public class LobbyWaitController implements Initializable {
      */
     public void startGameResponse(StartGameResponse msg) {
         Platform.runLater(() -> {
+            if (startCountdownTimeline != null) {
+                startCountdownTimeline.stop();
+                startCountdownTimeline = null;
+            }
+            startCountdownRunning = false;
             try {
                 startGame(msg);
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                throw new RuntimeException("Could not load the game after the countdown", e);
             }
         });
+    }
+
+    public void gameStartCountdownResponse(GameStartCountdownResponse msg) {
+        Platform.runLater(() -> {
+            if (!msg.active()) {
+                cancelStartCountdown();
+                return;
+            }
+
+            if (startCountdownRunning) {
+                return;
+            }
+            startCountdownRunning = true;
+            countdownSecondsRemaining = 5;
+            countdownLabel.setText(Integer.toString(countdownSecondsRemaining));
+            countdownOverlay.setManaged(true);
+            countdownOverlay.setVisible(true);
+            startCountdownTimeline = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
+                countdownSecondsRemaining--;
+                if (countdownSecondsRemaining > 0) {
+                    countdownLabel.setText(Integer.toString(countdownSecondsRemaining));
+                }
+            }));
+            startCountdownTimeline.setCycleCount(5);
+            startCountdownTimeline.playFromStart();
+        });
+    }
+
+    private void cancelStartCountdown() {
+        if (startCountdownTimeline != null) {
+            startCountdownTimeline.stop();
+            startCountdownTimeline = null;
+        }
+        startCountdownRunning = false;
+        countdownSecondsRemaining = 5;
+        countdownLabel.setText("5");
+        countdownOverlay.setVisible(false);
+        countdownOverlay.setManaged(false);
     }
 
     /**
