@@ -45,3 +45,40 @@ jobs:
           files: target/dist/*.exe
           body_path: .github/release-notes.md
           generate_release_notes: true
+
+  build-linux:
+    name: 🐧 Client Linux
+    needs: build-client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Build Client JAR
+        run: mvn -B clean package -P client -DskipTests
+
+      - name: Build Linux app
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p target/linux
+          cp target/uno-client.jar target/linux/
+          jpackage --type app-image \
+            --name UNO \
+            --input target/linux \
+            --main-jar uno-client.jar \
+            --main-class htl.steyr.uno.Launcher \
+            --app-version "$version" \
+            --vendor "HTBLA Steyr" \
+            --icon src/main/resources/htl/steyr/uno/img/logo.png \
+            --dest target/dist
+          tar -czf "target/dist/UNO-$version-linux.tar.gz" -C target/dist UNO
+
+      - name: Upload to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/dist/*.tar.gz
