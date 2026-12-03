@@ -6,14 +6,16 @@ einem bestimmten Browser-Framework.
 
 ## 1. Transport
 
-Clients verbinden sich per unverschlüsseltem WebSocket mit dem Server:
+Clients verbinden sich per verschlüsseltem WebSocket mit dem Server:
 
 ```text
-ws://server.example:59362
+wss://server.example
 ```
 
-Die Verbindung und damit auch die Login-Payload sind bei `ws://` nicht
-verschlüsselt. Der öffentliche Port bleibt `59362`.
+Ein Reverse Proxy (Caddy) nimmt die TLS-Verbindung auf Port `443` an und leitet
+sie an den UNO-Server auf Port `59362` weiter. Direkt auf Port `59362` ist die
+Verbindung (`ws://`) unverschlüsselt. Sie ist nur für lokale Tests und für Clients
+bis v1.1.1 gedacht.
 
 Der Transport verwendet WebSocket-Textnachrichten mit UTF-8-kodiertem JSON.
 Binäre WebSocket-Nachrichten werden nicht benötigt.
@@ -55,7 +57,7 @@ sequenceDiagram
     participant C as Client
     participant S as UNO Server
 
-    C->>S: WebSocket Upgrade (ws://)
+    C->>S: WebSocket Upgrade (wss://)
     S-->>C: Connection established
 
     C->>S: LoginRequest
@@ -179,7 +181,7 @@ Beispiel eines Server-Events:
 
 Passwort-Hashes und Passwort-Salts gehören nicht in Client-Payloads. Clients
 senden nur das Klartextpasswort innerhalb einer TLS-geschützten
-`ws://`-Verbindung. Der Server speichert das Passwort nicht im Klartext.
+`wss://`-Verbindung. Der Server speichert das Passwort nicht im Klartext.
 
 ### Card
 
@@ -249,7 +251,7 @@ Spielantwort interpretieren.
 ## 8. Minimaler Browser-Client
 
 ```javascript
-const socket = new WebSocket("ws://server.example:59362");
+const socket = new WebSocket("wss://server.example");
 
 socket.onopen = () => {
   socket.send(JSON.stringify({
@@ -269,9 +271,8 @@ socket.onmessage = (event) => {
 };
 ```
 
-Für eine Web-App muss die Seite selbst über HTTPS ausgeliefert werden, damit
-der Browser eine `ws://`-Verbindung verwenden kann. Android-Clients können
-dieselbe Nachrichtenstruktur mit jeder WebSocket-Bibliothek verwenden.
+Eine über HTTPS ausgelieferte Web-App darf sich nur per `wss://` verbinden.
+Android-Clients können dieselbe Nachrichtenstruktur mit jeder WebSocket-Bibliothek verwenden.
 
 ## 9. Kompatibilität
 

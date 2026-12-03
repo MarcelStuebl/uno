@@ -226,6 +226,13 @@
                                         <argument>${project.build.directory}/dist</argument>
                                         <argument>--vendor</argument>
                                         <argument>HTBLA Steyr</argument>
+                                        <argument>--description</argument>
+                                        <argument>UNO Online-Kartenspiel</argument>
+                                        <argument>--copyright</argument>
+                                        <argument>Copyright (c) 2026 UNO Projektteam, HTBLA Steyr</argument>
+                                        <!-- Wird bei der Installation angezeigt (Vorgabe von SignPath) -->
+                                        <argument>--license-file</argument>
+                                        <argument>PRIVACY.md</argument>
                                         <argument>--app-version</argument>
                                         <argument>${app.version}</argument>
                                         <argument>--icon</argument>

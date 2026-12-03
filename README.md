@@ -19,9 +19,8 @@ Das Projekt wurde innerhalb einer Zeitvorgabe von 2 Monaten gestartet und wird s
 Die vollständige Protokollspezifikation mit Nachrichtenübersichten und
 Ablaufdiagramm steht in [protocol.md](PROTOCOL.md).
 
-Der Server lauscht weiterhin auf **Port 59362**, verwendet jetzt aber
-WebSockets (`ws://<server>:59362`) statt Java-`ObjectInputStream`/
-`ObjectOutputStream`.
+Clients verbinden sich verschlüsselt per WebSocket (`wss://<server>`). Ein
+Reverse Proxy leitet die Verbindung an den Server auf **Port 59362** weiter.
 Damit können auch Browser- und Android-Clients direkt verbunden werden. Jede
 Nachricht ist ein UTF-8-JSON-Objekt mit einer stabilen Typbezeichnung und einem
 JSON-Payload:
@@ -47,7 +46,7 @@ Beispiel `LoginSuccessResponse`, `LobbyInfoResponse`, `CardPlayedRequest` oder
 Record-/Getter-Namen. Verschachtelte Spielobjekte (`User`, `Card`, `Player`,
 `Enemy`, Listen und Lobby-Antworten) werden als normale JSON-Objekte übertragen;
 `byte[]`-Profilbilder werden als Base64-Strings codiert. Ein Web-Client kann
-beispielsweise mit `new WebSocket("ws://server:59362")` verbinden und
+beispielsweise mit `new WebSocket("wss://server")` verbinden und
 `JSON.stringify({type: "JoinLobbyRequest", payload: {lobbyId: 12}})` senden.
 
 Die JavaFX-Windows-App und der Server verwenden beide dieselbe JSON-Schicht.
@@ -99,6 +98,28 @@ Das vollständige Regelwerk findest du hier: [Regelwerk](./REGELWERK.md)
 2. Lade die neueste `.exe` Datei herunter
 3. Führe die `.exe` aus und folge dem Installationsassistenten
 4. Starte das Programm
+
+Zum Deinstallieren in Windows **Einstellungen → Apps → Installierte Apps** öffnen, bei **UNO** auf **⋯** klicken und **Deinstallieren** wählen.
+
+---
+
+## Datenschutz
+
+Das Spiel überträgt Daten an unseren Spielserver. Welche das sind, steht in der [Datenschutzerklärung / Privacy policy](PRIVACY.md).
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+The application is pending. Releases published so far are not signed yet.
+
+- Committers and reviewers: [Marcel Stübl](https://github.com/MarcelStuebl), [Moritz Raschko](https://github.com/1Mauritz2), [Jonas Fürlinger](https://github.com/DerSchnetzelhold), [Manuel Horeth](https://github.com/ManuelHoreth)
+- Approver: [Marcel Stübl](https://github.com/MarcelStuebl)
+- Privacy policy: [PRIVACY.md](PRIVACY.md)
+
+Releases are built from this repository by [GitHub Actions](.github/workflows/client-release.yml). Every signing request is approved manually.
 
 ---
 
@@ -236,9 +257,11 @@ uno/
 ├── mvnw
 ├── mvnw.cmd
 ├── pom.xml
+├── PRIVACY.md
 ├── README.md
 ├── REGELWERK.md
-└── SECURITY.md
+├── SECURITY.md
+└── THIRD_PARTY_LICENSES.md
 ```
 
 </details>
@@ -308,6 +331,8 @@ uno/
 
 ## Lizenz
 
-Dieses Projekt steht unter der [MIT License](LICENSE).
+Dieses Projekt steht unter der [MIT License](LICENSE). Die Lizenzen der verwendeten Bibliotheken stehen in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+UNO ist eine Marke von Mattel. Dieses Schulprojekt steht in keiner Verbindung zu Mattel.
 
 ---
