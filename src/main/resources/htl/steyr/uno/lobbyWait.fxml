@@ -58,7 +58,7 @@
 
                         <HBox alignment="CENTER" prefHeight="87.0" prefWidth="669.0" spacing="24">
                             <children>
-                                <Button fx:id="readyButton" onAction="#readyButtonClicked" prefHeight="49.0" prefWidth="122.0" styleClass="playButton" text="Bereit" />
+                                <Button fx:id="readyButton" onAction="#readyButtonClicked" prefHeight="49.0" prefWidth="190.0" styleClass="playButton" text="Bereit" />
                                 <Button fx:id="leaveLobbyButton" onAction="#leaveLobbyButtonClicked" prefHeight="49.0" prefWidth="172.0" styleClass="leaveButton" text="Lobby verlassen" />
                             </children>
                         </HBox>
@@ -136,5 +136,15 @@
             </left>
         </BorderPane>
         <StackPane fx:id="kickPopupOverlay" alignment="CENTER" managed="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" pickOnBounds="true" visible="false" />
+        <StackPane fx:id="countdownOverlay" alignment="CENTER" managed="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mouseTransparent="true" pickOnBounds="false" styleClass="countdown-overlay" visible="false">
+            <children>
+                <VBox alignment="CENTER" spacing="14.0" styleClass="countdown-card">
+                    <children>
+                        <Label styleClass="countdown-title" text="Das Spiel startet in" />
+                        <Label fx:id="countdownLabel" styleClass="countdown-number" text="5" />
+                    </children>
+                </VBox>
+            </children>
+        </StackPane>
     </children>
 </StackPane>

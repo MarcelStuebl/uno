@@ -13,6 +13,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 public class Lobby {
@@ -29,6 +33,14 @@ public class Lobby {
     @Getter(AccessLevel.PACKAGE) private final GameLogic gameLogic = new GameLogic(this);
 
     private static final Set<String> ALLOWED_EMOJI_REACTIONS = Set.of("🖕", "❤️", "😠", "😭");
+    private static final ScheduledExecutorService START_COUNTDOWN_EXECUTOR =
+            Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "lobby-start-countdown");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private ScheduledFuture<?> startCountdownTask;
+    private long startCountdownGeneration;
 
 
     /**
@@ -90,6 +102,7 @@ public class Lobby {
         checkStatus();
         sendInfoToAll(getLobbyInfoResponse());
         broadcastLobbyList(server);
+        checkAllPlayersReady();
     }
 
 
@@ -194,6 +207,11 @@ public class Lobby {
     }
 
     void startGame() {
+        if (startCountdownTask != null) {
+            startCountdownTask.cancel(false);
+            startCountdownTask = null;
+        }
+        startCountdownGeneration++;
         setStatus(2);
         LobbyInfoResponse response = getLobbyInfoResponse();
         getGameLogic().createGame(response.users());
@@ -224,17 +242,47 @@ public class Lobby {
 
     void checkAllPlayersReady() {
         synchronized (connections) {
-            if (Objects.equals(status, 2) || connections.size() < 2) {
+            if (Objects.equals(status, 2)) {
                 return;
             }
 
-            boolean allReady = connections.stream()
+            boolean allReady = connections.size() >= 2 && connections.stream()
                     .map(ServerSocketConnection::getUser)
                     .allMatch(user -> user != null && user.isReady());
 
-            if (allReady) {
-                startGame();
+            if (!allReady) {
+                if (startCountdownTask != null) {
+                    startCountdownTask.cancel(false);
+                    startCountdownTask = null;
+                    startCountdownGeneration++;
+                    sendInfoToAll(new GameStartCountdownResponse(false));
+                }
+                return;
             }
+
+            if (startCountdownTask != null) {
+                return;
+            }
+
+            long generation = ++startCountdownGeneration;
+            sendInfoToAll(new GameStartCountdownResponse(true));
+            startCountdownTask = START_COUNTDOWN_EXECUTOR.schedule(() -> {
+                synchronized (connections) {
+                    if (generation != startCountdownGeneration || startCountdownTask == null) {
+                        return;
+                    }
+
+                    startCountdownTask = null;
+                    boolean stillAllReady = connections.size() >= 2 && connections.stream()
+                            .map(ServerSocketConnection::getUser)
+                            .allMatch(user -> user != null && user.isReady());
+                    if (stillAllReady && !Objects.equals(status, 2)) {
+                        startGame();
+                    } else {
+                        sendInfoToAll(new GameStartCountdownResponse(false));
+                    }
+                }
+            }, 5, TimeUnit.SECONDS);
         }
     }
 
