@@ -18,12 +18,12 @@ public class EnemyDisplayController {
     @FXML
     private ImageView profileImageView;
     @FXML
-    private Pane cardPane;
+    @Getter private Pane cardPane;
     @FXML
     @Getter private StackPane reactionSlot;
 
     private static final double CARD_W = 28.0;
-    private static final double CARD_H = 44.0;
+    static final double CARD_H = 44.0;
     private static final double PANE_MAX_W = 150.0;
 
     private static final String CARD_IMAGE_PATH = "/htl/steyr/uno/img/Uno_Cards/backside.png";
@@ -32,7 +32,7 @@ public class EnemyDisplayController {
 
     private static Image cachedCardImage = null;
 
-    private int currentCardCount = 0;
+    @Getter private int currentCardCount = 0;
 
     @FXML
     private void initialize() {

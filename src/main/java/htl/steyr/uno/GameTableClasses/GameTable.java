@@ -54,6 +54,7 @@ public class GameTable implements Initializable {
     @Getter private Label yourTurnLabel;
 
     private PlayerHandController handController;
+    private CardAnimationController cardAnimation;
 
     @FXML
     private StackPane enemy1;
@@ -85,6 +86,7 @@ public class GameTable implements Initializable {
         updatePlayerFromStartGameResponse();
         gameLogic = new GameLogic(this);
         handController = new PlayerHandController(this, client);
+        cardAnimation = new CardAnimationController(root, handController);
         gameOverController = new GameOverController(this, client);
 
         Platform.runLater(() -> {
@@ -386,6 +388,58 @@ public class GameTable implements Initializable {
     }
 
     /**
+     * Cards can neither be played nor drawn while a card is still flying.
+     */
+    public boolean isInputLocked() {
+        return cardAnimation.isRunning();
+    }
+
+    /**
+     * Lets a drawn card fly to the own hand.
+     *
+     * @param onLanded adds the card to the hand once it has arrived
+     */
+    void animateOwnDraw(Card card, Runnable onLanded) {
+        cardAnimation.flyToOwnHand(card, withdrawalButton, onLanded);
+    }
+
+    /**
+     * Lets a played card fly from the player's hand to the discard pile. For the own player this must
+     * be called before the card is removed from the hand.
+     */
+    void animatePlay(Card card, Integer playerIndex) {
+        Image front = cardStack.loadStackImage(card);
+        Runnable onLanded = () -> cardStack.placeOnStack(card, front);
+
+        if (player.getPlayerIndex().equals(playerIndex)) {
+            cardAnimation.playFromOwnHand(card, front, cardStack.getVisual(), onLanded);
+            return;
+        }
+        for (Enemy enemy : player.getEnemies()) {
+            if (!enemy.getPlayerIndex().equals(playerIndex)) {
+                continue;
+            }
+            for (EnemyDisplayController controller : enemyControllers) {
+                if (enemy.getUsername().equals(controller.getUsername())) {
+                    cardAnimation.playFromEnemy(controller, front, cardStack.getVisual(), onLanded);
+                    return;
+                }
+            }
+        }
+        onLanded.run();
+    }
+
+    /**
+     * Updates the number of cards an enemy holds. Newly drawn cards are flown to the enemy first.
+     */
+    void updateEnemyCardCount(EnemyDisplayController enemy, int handSize, int drawnCards) {
+        for (int i = 0; i < drawnCards; i++) {
+            cardAnimation.flyToEnemy(enemy, withdrawalButton);
+        }
+        enemy.setCardCount(handSize - cardAnimation.countCardsFlyingTo(enemy));
+    }
+
+    /**
      * Creates the close button in the top-right corner.
      */
     public void addCloseButton(StackPane root, Stage stage) {
@@ -447,7 +501,7 @@ public class GameTable implements Initializable {
 
         withdrawalButton.setOnAction(e -> {
             // Prevent spam by checking cooldown flag
-            if (withdrawalButtonCooldown) {
+            if (withdrawalButtonCooldown || isInputLocked()) {
                 return;
             }
 
@@ -603,6 +657,8 @@ public class GameTable implements Initializable {
      * Shows the player ranking once the game has ended.
      */
     public void showGameOverOverlay(GameOverResponse msg) {
+        // Cards landing later would bring the hand in front of the overlay.
+        cardAnimation.finishAll();
         gameOverController.showOverlay(msg);
     }
 

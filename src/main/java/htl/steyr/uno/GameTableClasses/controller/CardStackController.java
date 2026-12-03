@@ -38,7 +38,7 @@ public class CardStackController {
     }
 
     public void layCard(Card c, Button handButton, Player p) {
-        if (c == null) return;
+        if (c == null || getGameTable().isInputLocked()) return;
 
         if (!p.isCurrentTurn()) {
             shakeHandButton(handButton);
@@ -166,6 +166,8 @@ public class CardStackController {
                 });
 
                 cardTile.setOnMouseClicked(e -> {
+                    if (getGameTable().isInputLocked()) return;
+
                     card.setChosenColour(selectedColor);
 
                     int drawPenaltyForThisCard = 0;
@@ -191,11 +193,10 @@ public class CardStackController {
         });
     }
 
-    public void addToStack(Card c) {
-        this.topCard = c;
-
-        visual.getChildren().clear();
-
+    /**
+     * Loads the image a card has on the stack. Black cards show the chosen colour there.
+     */
+    public Image loadStackImage(Card c) {
         String path;
         if (c.getCardColour().equals("black") && c.getChosenColour() != null && !c.getChosenColour().isBlank()) {
             path = "/htl/steyr/uno/img/Uno_Cards/black/black" + c.getCardValue() + "-" + c.getChosenColour() + ".png";
@@ -203,12 +204,25 @@ public class CardStackController {
             path = "/htl/steyr/uno/img/Uno_Cards/" + c.getCardColour() + "/" + c.getCardColour() + c.getCardValue() + ".png";
         }
 
-        ImageView iv = new ImageView(new Image(Objects.requireNonNull(getClass().getResourceAsStream(path))));
+        return new Image(Objects.requireNonNull(getClass().getResourceAsStream(path)));
+    }
+
+    /**
+     * Puts a card on the stack without any animation.
+     */
+    public void placeOnStack(Card c, Image image) {
+        this.topCard = c;
+
+        ImageView iv = new ImageView(image);
         iv.setFitWidth(137);
         iv.setFitHeight(192);
         iv.setPreserveRatio(true);
         UiStyleUtil.applyRoundedCardClip(iv, 137, 192, 18);
-        visual.getChildren().add(iv);
+        visual.getChildren().setAll(iv);
+    }
+
+    public void addToStack(Card c) {
+        placeOnStack(c, loadStackImage(c));
 
         ScaleTransition st = new ScaleTransition(Duration.millis(200), visual);
         st.setFromX(0.8);

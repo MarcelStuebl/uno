@@ -7,9 +7,15 @@ import lombok.*;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Comparator;
 
 @Data
 public class Player implements Serializable {
+    /** Order of the cards in a hand: by colour, then by value. */
+    public static final Comparator<Card> HAND_ORDER = Comparator
+            .comparingInt((Card card) -> getColorOrder(card.getCardColour()))
+            .thenComparingInt(Card::getCardValue);
+
     private String username;
     private boolean isCurrentTurn;
     private final ArrayList<Card> hand = new ArrayList<>();
@@ -54,20 +60,10 @@ public class Player implements Serializable {
 
 
     private void sortHand() {
-        this.hand.sort((c1, c2) -> {
-
-            // Farben-Reihenfolge
-            int colorCompare = getColorOrder(c1.getCardColour())
-                    - getColorOrder(c2.getCardColour());
-
-            if (colorCompare != 0) return colorCompare;
-
-            // Dann einfach nach Wert sortieren
-            return c1.getCardValue() - c2.getCardValue();
-        });
+        this.hand.sort(HAND_ORDER);
     }
 
-    private int getColorOrder(String color) {
+    private static int getColorOrder(String color) {
         return switch (color) {
             case "red" -> 0;
             case "green" -> 1;

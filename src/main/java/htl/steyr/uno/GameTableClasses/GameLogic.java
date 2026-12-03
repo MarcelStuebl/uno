@@ -52,7 +52,7 @@ public class GameLogic {
      * @param msg The CardAddResponse message containing information about the card that was added.
      */
     public void cardAddResponse(CardAddResponse msg) {
-        Platform.runLater(() -> {
+        Platform.runLater(() -> getGameTable().animateOwnDraw(msg.card(), () -> {
             getGameTable().getPlayer().addCardToHand(msg.card());
             getGameTable().updatePlayerHandUI();
 
@@ -60,7 +60,7 @@ public class GameLogic {
             if (getGameTable().getPlayer().isCurrentTurn() && getGameTable().getPlayer().getHand().size() == 1) {
                 getGameTable().startUnoCountdown();
             }
-        });
+        }));
     }
 
 
@@ -133,13 +133,15 @@ public class GameLogic {
         for (Enemy e : getGameTable().getPlayer().getEnemies()) {
             if (e.getUsername().equals(msg.enemy().getUsername())) {
                 Enemy updatedEnemy = msg.enemy();
+                // The server only sends the new hand size, so a larger hand means drawn cards.
+                int drawnCards = updatedEnemy.getHandSize() - e.getHandSize();
                 e.setEnemy(updatedEnemy);
 
                 Platform.runLater(() -> {
                     for (EnemyDisplayController ctrl : getGameTable().getEnemyControllers()) {
                         if (ctrl != null && updatedEnemy.getUsername() != null && ctrl.getUsername() != null &&
                                 updatedEnemy.getUsername().equals(ctrl.getUsername())) {
-                            ctrl.setCardCount(updatedEnemy.getHandSize());
+                            getGameTable().updateEnemyCardCount(ctrl, updatedEnemy.getHandSize(), drawnCards);
                             ctrl.setPassive(updatedEnemy.isPassive());
                             break;
                         }
@@ -184,6 +186,7 @@ public class GameLogic {
             }
 
             Platform.runLater(() -> {
+                getGameTable().animatePlay(playedCard, msg.enemyIndex());
                 if (getGameTable().getPlayer().getPlayerIndex().equals(msg.enemyIndex())) {
                     getGameTable().getPlayer().removeCardFromHand(playedCard);
                     getGameTable().updatePlayerHandUI();
@@ -191,7 +194,6 @@ public class GameLogic {
                         getGameTable().startUnoCountdown();
                     }
                 }
-                getGameTable().getCardStack().addToStack(playedCard);
                 getGameTable().refreshEnemyTurnHighlight(msg.nextPlayerIndex());
             });
 
