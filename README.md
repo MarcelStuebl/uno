@@ -99,6 +99,8 @@ Das vollständige Regelwerk findest du hier: [Regelwerk](./REGELWERK.md)
 3. Führe die `.exe` aus und folge dem Installationsassistenten
 4. Starte das Programm
 
+Unter Linux lädst du stattdessen die Datei `UNO-<Version>-linux.tar.gz` herunter, entpackst sie und startest `UNO/bin/UNO`. Java muss nicht installiert sein.
+
 **Hinweis:** Die `.exe` ist nicht signiert. Windows kann deshalb beim Start die Meldung „Der Computer wurde durch Windows geschützt“ anzeigen. Klicke dann auf **Weitere Informationen** und **Trotzdem ausführen**.
 
 ---
