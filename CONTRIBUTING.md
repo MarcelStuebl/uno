@@ -19,8 +19,14 @@
 
 ### Branches
 
-- `main` — **kein direktes Pushen**
-- Vor dem Merge in `main` sollte mindestens ein anderes Teammitglied reviewen
+- `master` — **kein direktes Pushen**
+- Vor dem Merge in `master` sollte mindestens ein anderes Teammitglied reviewen
+- Pull Requests von außerhalb des Teams **muss** ein Teammitglied reviewen
+
+### Sicherheit
+
+- Alle Teammitglieder verwenden Zwei-Faktor-Authentifizierung für GitHub und SignPath
+- Wer Releases zum Signieren freigibt, steht in der [Code signing policy](README.md#code-signing-policy)
 
 ### Commits
 

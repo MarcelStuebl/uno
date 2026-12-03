@@ -6,8 +6,8 @@ Da dies ein internes Schulprojekt der HTBLA Steyr ist, wird ausschließlich die 
 
 | Version | Unterstützt |
 |---|---|
-| `main` (aktuell) | ✅ |
-| Ältere Branches | ❌ |
+| Neuestes [Release](https://github.com/MarcelStuebl/uno/releases/latest) | ✅ |
+| Ältere Versionen | ❌ |
 
 ---
 

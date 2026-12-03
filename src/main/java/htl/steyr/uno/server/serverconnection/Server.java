@@ -31,10 +31,27 @@ public class Server extends WebSocketServer {
 
     @Override
     public void onOpen(WebSocket connection, ClientHandshake handshake) {
-        ServerSocketConnection client = new ServerSocketConnection(connection, this);
+        String clientAddress = getClientAddress(connection.getRemoteSocketAddress(),
+                handshake.getFieldValue("X-Forwarded-For"));
+        ServerSocketConnection client = new ServerSocketConnection(connection, this, clientAddress);
         connections.add(client);
         client.startReceiving();
-        System.out.println("[" + connection.getRemoteSocketAddress() + "] New WebSocket connection");
+        System.out.println("[" + clientAddress + "] New WebSocket connection");
+    }
+
+    /**
+     * Returns the address of the client. Behind the reverse proxy, the socket only shows the proxy, which
+     * passes on the real address in X-Forwarded-For. The header is ignored for connections from the internet,
+     * because clients could fake it.
+     */
+    static String getClientAddress(InetSocketAddress peer, String forwardedFor) {
+        boolean fromProxy = peer != null && peer.getAddress() != null
+                && (peer.getAddress().isLoopbackAddress() || peer.getAddress().isSiteLocalAddress());
+        if (!fromProxy || forwardedFor == null || forwardedFor.isBlank()) {
+            return String.valueOf(peer);
+        }
+        // The last entry was added by our own proxy.
+        return forwardedFor.substring(forwardedFor.lastIndexOf(',') + 1).trim();
     }
 
     @Override

@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public class ServerSocketConnection {
 
@@ -31,6 +30,7 @@ public class ServerSocketConnection {
     private static final int PROFILE_THUMBNAIL_SIZE = 64;
     private final Server server;
     @Getter private final WebSocket webSocket;
+    private final String remoteAddress;
     @Getter private volatile boolean running;
     private User user;
     private PasswordForgotten passwordForgotten;
@@ -44,10 +44,12 @@ public class ServerSocketConnection {
      *
      * @param webSocket client WebSocket
      * @param server server instance
+     * @param remoteAddress address of the client, used for logging
      */
-    public ServerSocketConnection(WebSocket webSocket, Server server) {
+    public ServerSocketConnection(WebSocket webSocket, Server server, String remoteAddress) {
         this.server = server;
         this.webSocket = webSocket;
+        this.remoteAddress = remoteAddress;
     }
 
 
@@ -862,7 +864,7 @@ public class ServerSocketConnection {
     }
 
     private String remoteAddress() {
-        return String.valueOf(webSocket.getRemoteSocketAddress());
+        return remoteAddress;
     }
 
 }
