@@ -15,9 +15,7 @@ import org.java_websocket.WebSocket;
 import lombok.*;
 
 import java.io.IOException;
-import java.security.SecureRandom;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,15 +24,14 @@ import java.util.Set;
 
 public class ServerSocketConnection {
 
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final int PROFILE_THUMBNAIL_SIZE = 64;
     private final Server server;
     @Getter private final WebSocket webSocket;
     private final String remoteAddress;
     @Getter private volatile boolean running;
     private User user;
-    private PasswordForgotten passwordForgotten;
-    private Integer createAccountCode;
+    private VerificationCode passwordForgotten;
+    private VerificationCode createAccountCode;
 
     @Getter @Setter private ArrayList<UserRequestsJoinLobbyResponse> pendingJoinRequests = new ArrayList<>();
 
@@ -262,28 +259,34 @@ public class ServerSocketConnection {
      */
     private void createAccountRequest(CreateAccountRequest msg) throws SQLException {
         sendLogMessage(msg);
-        if (msg.code() == null || createAccountCode == null) {
-            createAccountCode = SECURE_RANDOM.nextInt(900000) + 100000; // Generate a random 6-digit code
-            MailSender ms = new MailSender();
-            ms.sendAuthenticationCode(msg.email(), createAccountCode.toString());
-        } else {
-            User user = new User(msg.username(), msg.lastName(), msg.firstName(), msg.email(), msg.password());
-            if (DatabaseUser.userExists(user)) {
-                sendMessage(new CreateAccountFailedResponse(1));
-            } else {
-                if (!msg.code().equals(createAccountCode)) {
-                    sendMessage(new CreateAccountFailedResponse(2));
-                } else {
-                    try {
-                        DatabaseUser.addUser(user);
-                    } catch (UserAlreadyExistsException e) {
-                        sendMessage(new CreateAccountFailedResponse(1));
-                    }
-                    User createdUser = DatabaseUser.getUserByUserName(msg.username(), msg.password());
-                    sendMessage(new CreateAccountSuccessResponse(createdUser));
-                }
-            }
+        long now = System.currentTimeMillis();
+        if (msg.code() == null) {
+            createAccountCode = new VerificationCode(msg.email(), now);
+            new MailSender().sendAuthenticationCode(msg.email(), createAccountCode.getCode());
+            return;
         }
+
+        User user = new User(msg.username(), msg.lastName(), msg.firstName(), msg.email(), msg.password());
+        if (DatabaseUser.userExists(user)) {
+            sendMessage(new CreateAccountFailedResponse(1));
+            return;
+        }
+        // The account must use the address the code was sent to.
+        if (createAccountCode == null || !Objects.equals(createAccountCode.getOwner(), msg.email())
+                || !createAccountCode.isCodeValid(msg.code(), now)) {
+            sendMessage(new CreateAccountFailedResponse(2));
+            return;
+        }
+
+        try {
+            DatabaseUser.addUser(user);
+        } catch (UserAlreadyExistsException e) {
+            sendMessage(new CreateAccountFailedResponse(1));
+            return;
+        }
+        createAccountCode = null;
+        User createdUser = DatabaseUser.getUserByUserName(msg.username(), msg.password());
+        sendMessage(new CreateAccountSuccessResponse(createdUser));
     }
 
 
@@ -439,8 +442,8 @@ public class ServerSocketConnection {
     /**
      * The forgotPasswordRequest method handles the process of a client requesting a password reset for their account.
      * It takes a ForgotPasswordRequest object as a parameter, which contains the email address associated with the account for which the password reset is being requested.
-     * The method first checks if there is an existing password reset request for the provided email and if it is still valid (i.e., within 1 minute). If there is no valid request, it proceeds to handle the password reset request.
-     * It retrieves the user information based on the provided email address using the DatabaseUser class. If a user with the specified email exists, it generates a random 6-digit code and creates a new PasswordForgotten object to store the code and the request time.
+     * The method first checks if a password reset was already requested within the last minute, on this connection or for this account.
+     * It retrieves the user information based on the provided email address using the DatabaseUser class. If a user with the specified email exists, it generates a random 6-digit code and creates a new VerificationCode object to store the account, the code and the request time.
      * The method then sends an authentication code to the user's email address using the MailSender class and sends a ForgotPasswordResponse back to the client indicating that the password reset request was successful.
      * If no user with the specified email exists, it sends a ForgotPasswordResponse back to the client indicating that the email is not associated with any account.
      * If there is an existing valid password reset request, it sends a ForgotPasswordResponse back to the client indicating that a request has already been made and is still valid.
@@ -451,30 +454,33 @@ public class ServerSocketConnection {
      */
     private void forgotPasswordRequest(ForgotPasswordRequest msg) throws SQLException {
         sendLogMessage(msg);
-        // Check if there is an existing password reset request for the provided email and if it is still valid (within 1 minute)
-        if (passwordForgotten == null || passwordForgotten.getRequestTime().getTime() + 60000 < System.currentTimeMillis()) {
-
-            User user = DatabaseUser.getUserPerEmail(msg.email());
-            if (user.getUsername() != null) {
-                Integer code = Integer.parseInt(String.format("%06d", new java.util.Random().nextInt(1000000)));
-                passwordForgotten = new PasswordForgotten(code, new Timestamp(System.currentTimeMillis()));
-                MailSender ms = new MailSender();
-                ms.sendAuthenticationCode(msg.email(), passwordForgotten.getCode().toString());
-                sendMessage(new ForgotPasswordResponse(0));
-            } else {
-                sendMessage(new ForgotPasswordResponse(6));
-            }
-        } else {
+        long now = System.currentTimeMillis();
+        if (passwordForgotten != null && passwordForgotten.isCoolingDown(now)) {
             sendMessage(new ForgotPasswordResponse(1));
+            return;
         }
 
+        User user = DatabaseUser.getUserPerEmail(msg.email());
+        if (user.getUsername() == null) {
+            sendMessage(new ForgotPasswordResponse(6));
+            return;
+        }
+        if (!VerificationCode.registerRequest(user.getUsername(), now)) {
+            sendMessage(new ForgotPasswordResponse(1));
+            return;
+        }
+
+        passwordForgotten = new VerificationCode(user.getUsername(), now);
+        // Use the stored address: the database also finds similar spellings of it, which could belong to someone else.
+        new MailSender().sendAuthenticationCode(user.getEmail(), passwordForgotten.getCode());
+        sendMessage(new ForgotPasswordResponse(0));
     }
 
 
     /**
      * The forgotPasswordSendCodeRequest method handles the process of a client submitting the verification code for a password reset request.
      * It takes a ForgotPasswordSendCodeRequest object as a parameter, which contains the code submitted by the client.
-     * The method checks if there is an existing password reset request and if the submitted code matches the code stored in the PasswordForgotten object.
+     * The method checks if there is an existing password reset request and if the submitted code matches the code stored in the VerificationCode object.
      * If the code is correct, it sends a ForgotPasswordResponse back to the client indicating that the code is valid and allowing the user to proceed with entering a new password.
      * If the code is incorrect, it sends a ForgotPasswordResponse back to the client indicating that the code is invalid.
      * The method also logs the outcome of the code verification using the sendLogMessage method to provide feedback on the server side.
@@ -483,7 +489,7 @@ public class ServerSocketConnection {
      */
     private void forgotPasswordSendCodeRequest(ForgotPasswordSendCodeRequest msg) {
         sendLogMessage(msg);
-        if (passwordForgotten != null && passwordForgotten.getCode().equals(msg.code())) {
+        if (passwordForgotten != null && passwordForgotten.isCodeValid(msg.code(), System.currentTimeMillis())) {
             // Code is correct, allow the user to enter a new password
             sendMessage(new ForgotPasswordResponse(3));
         } else {
@@ -495,8 +501,8 @@ public class ServerSocketConnection {
     /**
      * The changePasswordRequest method handles the process of a client submitting a new password for their account after successfully verifying the password reset code.
      * It takes a ChangePasswordRequest object as a parameter, which contains the email address associated with the account and the new password submitted by the client.
-     * The method checks if there is an existing password reset request and if the code stored in the PasswordForgotten object matches the expected code.
-     * If the code is correct, it retrieves the user information based on the provided email address using the DatabaseUser class and updates the user's password in the database with the new password provided by the client.
+     * The method checks if there is an existing password reset request and if the code stored in the VerificationCode object matches the expected code.
+     * If the code is correct, it updates the password of the account the code was sent to. The code can only be used once.
      * It then sends a ForgotPasswordResponse back to the client indicating that the password has been successfully changed.
      * If the code is incorrect, it sends a ForgotPasswordResponse back to the client indicating that the code is invalid and that the password change request cannot be processed.
      * The method also logs the outcome of the password change request using the sendLogMessage method to provide feedback on the server side.
@@ -506,9 +512,10 @@ public class ServerSocketConnection {
      */
     private void changePasswordRequest(ChangePasswordRequest msg) throws SQLException {
         sendLogMessage(msg);
-        if (passwordForgotten.getCode().equals(msg.code())) {
-            User user = DatabaseUser.getUserPerEmail(msg.email());
-            DatabaseUser.updatePassword(user.getUsername(), msg.newPassword());
+        if (passwordForgotten != null && passwordForgotten.isCodeValid(msg.code(), System.currentTimeMillis())) {
+            // Never use the email from the message here, it could belong to another account.
+            DatabaseUser.updatePassword(passwordForgotten.getOwner(), msg.newPassword());
+            passwordForgotten = null;
 
             ForgotPasswordResponse response = new ForgotPasswordResponse(4);
             sendMessage(response);
