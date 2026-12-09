@@ -13,7 +13,7 @@
                 <Insets bottom="36.0" left="40.0" right="40.0" top="36.0" />
             </padding>
             <children>
-                <Label styleClass="kick-popup-title" text="Du wurdest vom Lobbyleiter geckickt" wrapText="true" />
+                <Label styleClass="kick-popup-title" text="Du wurdest vom Lobbyleiter gekickt" wrapText="true" />
                 <Button onAction="#returnToLobbySelection" styleClass="kick-popup-button" text="Zurück zur Lobby-Auswahl" />
             </children>
         </VBox>
