@@ -146,5 +146,24 @@
                 </VBox>
             </children>
         </StackPane>
+        <StackPane fx:id="joinRequestOverlay" alignment="CENTER" managed="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" pickOnBounds="true" styleClass="join-request-overlay" visible="false">
+            <children>
+                <VBox alignment="CENTER" maxWidth="420.0" spacing="22.0" styleClass="join-request-card">
+                    <padding>
+                        <Insets bottom="28.0" left="32.0" right="32.0" top="28.0" />
+                    </padding>
+                    <children>
+                        <Label styleClass="join-request-title" text="Lobby-Anfrage" />
+                        <Label fx:id="joinRequestMessage" styleClass="join-request-message" text="Ein Spieler möchte der Lobby beitreten." wrapText="true" />
+                        <HBox alignment="CENTER" spacing="14.0">
+                            <children>
+                                <Button onAction="#acceptJoinRequest" styleClass="join-request-accept" text="Annehmen" />
+                                <Button onAction="#rejectJoinRequest" styleClass="join-request-reject" text="Ablehnen" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </StackPane>
     </children>
 </StackPane>

@@ -82,6 +82,18 @@
     -fx-padding: 8 12 8 12;
 }
 
+.readyStatusLabel.ready {
+    -fx-background-color: rgba(76, 195, 125, 0.18);
+    -fx-border-color: rgba(76, 195, 125, 0.68);
+    -fx-text-fill: rgba(170, 255, 205, 1);
+}
+
+.readyStatusLabel.notReady {
+    -fx-background-color: rgba(255, 190, 75, 0.16);
+    -fx-border-color: rgba(255, 190, 75, 0.6);
+    -fx-text-fill: rgba(255, 220, 160, 1);
+}
+
 
 /* =========================
    PLAY BUTTON
@@ -261,6 +273,59 @@
     -fx-font-size: 84px;
     -fx-font-weight: bold;
     -fx-effect: dropshadow(gaussian, rgba(100, 180, 255, 0.45), 16, 0.2, 0, 0);
+}
+
+.join-request-overlay {
+    -fx-background-color: rgba(8, 12, 22, 0.38);
+}
+
+.join-request-card {
+    -fx-background-color: linear-gradient(to bottom, rgba(23, 38, 62, 1.0), rgba(9, 12, 22, 1.0));
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 255, 255, 0.14);
+    -fx-border-radius: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.42), 24, 0.18, 0, 7);
+}
+
+.join-request-title {
+    -fx-text-fill: white;
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(100, 180, 255, 0.28), 10, 0.2, 0, 0);
+}
+
+.join-request-message {
+    -fx-text-fill: rgba(255, 255, 255, 0.88);
+    -fx-font-size: 16px;
+    -fx-text-alignment: center;
+}
+
+.join-request-accept,
+.join-request-reject {
+    -fx-min-width: 130;
+    -fx-pref-width: 130;
+    -fx-min-height: 44;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.join-request-accept {
+    -fx-background-color: linear-gradient(to bottom, rgba(70, 180, 125, 0.98), rgba(35, 130, 88, 0.98));
+}
+
+.join-request-accept:hover {
+    -fx-background-color: linear-gradient(to bottom, rgba(86, 200, 140, 1), rgba(44, 148, 101, 1));
+}
+
+.join-request-reject {
+    -fx-background-color: linear-gradient(to bottom, rgba(255, 92, 92, 0.98), rgba(214, 54, 54, 0.98));
+}
+
+.join-request-reject:hover {
+    -fx-background-color: linear-gradient(to bottom, rgba(255, 110, 110, 1), rgba(230, 70, 70, 1));
 }
 
 

@@ -39,9 +39,10 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Objects;
 import java.util.ResourceBundle;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Controller für die Lobby-Warteansicht des UNO-Spiels.
@@ -78,6 +79,8 @@ public class LobbyWaitController implements Initializable {
 
     @FXML private StackPane countdownOverlay;
     @FXML private Label countdownLabel;
+    @FXML private StackPane joinRequestOverlay;
+    @FXML private Label joinRequestMessage;
 
     /** Overlay für das Kick-Pop-up. */
     public StackPane kickPopupOverlay;
@@ -97,6 +100,9 @@ public class LobbyWaitController implements Initializable {
     private boolean startCountdownRunning;
     private int countdownSecondsRemaining;
     private Timeline startCountdownTimeline;
+    private final Deque<UserRequestsJoinLobbyResponse> pendingJoinRequests = new ArrayDeque<>();
+    private UserRequestsJoinLobbyResponse activeJoinRequest;
+    private Timeline joinRequestTimeout;
 
     /** Steuert, ob der Chat-Bereich ein- oder ausgeklappt ist. */
     private final BooleanProperty chatExpanded = new SimpleBooleanProperty(false);
@@ -349,6 +355,8 @@ public class LobbyWaitController implements Initializable {
                         ? currentPlayerReady
                         : matchedUser != null && matchedUser.isReady();
                 readyLabel.setText(playerReady ? "Bereit" : "Nicht bereit");
+                readyLabel.getStyleClass().removeAll("ready", "notReady");
+                readyLabel.getStyleClass().add(playerReady ? "ready" : "notReady");
                 statusAndActions.getChildren().setAll(readyLabel);
                 rootPane.setRight(statusAndActions);
 
@@ -425,37 +433,57 @@ public class LobbyWaitController implements Initializable {
      * @param msg
      */
     public void userRequestsJoinLobbyResponse(UserRequestsJoinLobbyResponse msg) {
-        String username = msg.user().getUsername();
         Platform.runLater(() -> {
-            ButtonType acceptButton = new ButtonType("Annehmen");
-            ButtonType rejectButton = new ButtonType("Ablehnen");
-
-            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-            alert.setTitle("Lobby-Anfrage");
-            alert.setHeaderText(null);
-            alert.setContentText("Spieler " + username + " möchte die Lobby betreten.");
-            alert.getButtonTypes().setAll(acceptButton, rejectButton);
-
-            AtomicBoolean decisionMade = new AtomicBoolean(false);
-            Timeline timeout = new Timeline(new KeyFrame(
-                    Duration.seconds(14),
-                    event -> {
-                        if (!decisionMade.get()) {
-                            decisionMade.set(true);
-                            alert.close();
-                        }
-                    }
-            ));
-            timeout.play();
-
-            ButtonType result = alert.showAndWait().orElse(rejectButton);
-            timeout.stop();
-
-            if (!decisionMade.get()) {
-                decisionMade.set(true);
-            }
-            client.sendUserRequestsJoinLobbyRequest(msg, result == acceptButton);
+            pendingJoinRequests.addLast(msg);
+            showNextJoinRequest();
         });
+    }
+
+    private void showNextJoinRequest() {
+        if (activeJoinRequest != null || pendingJoinRequests.isEmpty()) {
+            return;
+        }
+
+        activeJoinRequest = pendingJoinRequests.removeFirst();
+        joinRequestMessage.setText(
+                "Spieler " + activeJoinRequest.user().getUsername() + " möchte der Lobby beitreten."
+        );
+        joinRequestOverlay.setManaged(true);
+        joinRequestOverlay.setVisible(true);
+
+        joinRequestTimeout = new Timeline(new KeyFrame(
+                Duration.seconds(14),
+                event -> finishJoinRequest(false)
+        ));
+        joinRequestTimeout.playFromStart();
+    }
+
+    @FXML
+    private void acceptJoinRequest() {
+        finishJoinRequest(true);
+    }
+
+    @FXML
+    private void rejectJoinRequest() {
+        finishJoinRequest(false);
+    }
+
+    private void finishJoinRequest(boolean accepted) {
+        if (activeJoinRequest == null) {
+            return;
+        }
+
+        UserRequestsJoinLobbyResponse request = activeJoinRequest;
+        activeJoinRequest = null;
+        if (joinRequestTimeout != null) {
+            joinRequestTimeout.stop();
+            joinRequestTimeout = null;
+        }
+
+        joinRequestOverlay.setVisible(false);
+        joinRequestOverlay.setManaged(false);
+        client.sendUserRequestsJoinLobbyRequest(request, accepted);
+        showNextJoinRequest();
     }
 
 
