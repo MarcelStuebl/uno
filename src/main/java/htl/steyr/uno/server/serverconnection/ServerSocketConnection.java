@@ -33,9 +33,6 @@ public class ServerSocketConnection {
     private VerificationCode passwordForgotten;
     private VerificationCode createAccountCode;
 
-    @Getter @Setter private ArrayList<UserRequestsJoinLobbyResponse> pendingJoinRequests = new ArrayList<>();
-
-
     /**
      * Attaches a WebSocket connection to the server-side request dispatcher.
      *
@@ -320,6 +317,7 @@ public class ServerSocketConnection {
      */
     private void joinLobbyRequest(JoinLobbyRequest msg) {
         sendLogMessage(msg);
+        setReady(false);
         Lobby lobby = server.getLobbies().stream().filter(l -> l.getLobbyId() == msg.lobbyId()).findFirst().orElse(null);
         if (lobby != null && lobby.canJoin()) {
             if (Objects.equals(lobby.getType(), 0)) { // open
@@ -328,18 +326,16 @@ public class ServerSocketConnection {
             } else if (Objects.equals(lobby.getType(), 1)) { // on_request
                 User waitingUser = new User(getUser().getUsername(), getUser().getLastName(), getUser().getFirstName(), getUser().getProfileImageData());
                 UserRequestsJoinLobbyResponse response = new UserRequestsJoinLobbyResponse(waitingUser);
-                lobby.addPendingJoinRequest(waitingUser.getUsername(), this);
-                getPendingJoinRequests().add(response);
+                if (!lobby.addPendingJoinRequest(waitingUser.getUsername(), this, response)) {
+                    return;
+                }
                 lobby.getConnections().getFirst().sendMessage(response);
 
                 // Start a new thread to handle the timeout for the join request
                 Thread timeoutThread = new Thread(() -> {
                     try {
                         Thread.sleep(15000); // Wait for 15 seconds
-                        if (getPendingJoinRequests().contains(response)
-                                && lobby.containsPendingJoinRequest(waitingUser.getUsername())) {
-                            getPendingJoinRequests().remove(response);
-                            lobby.removePendingJoinRequest(waitingUser.getUsername());
+                        if (lobby.removePendingJoinRequest(waitingUser.getUsername(), response)) {
                             LobbyJoinRefusedResponse timeoutResponse = new LobbyJoinRefusedResponse(getUser(), lobby.getLobbyInfoResponse(), 2);
                             sendMessage(timeoutResponse);
                             sendLogMessage(timeoutResponse);

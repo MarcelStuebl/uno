@@ -141,6 +141,9 @@ public class ClientSocketConnection extends WebSocketClient implements Closeable
     }
 
     private void kickedFromLobby() {
+        if (user != null) {
+            user.setReady(false);
+        }
         if (client.getLobbyWaitController() != null) {
             client.getLobbyWaitController().kickedFromLobby();
         }

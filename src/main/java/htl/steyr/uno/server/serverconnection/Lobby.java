@@ -29,7 +29,7 @@ public class Lobby {
     @Getter @Setter private Integer type = 2; // 0 = open, 1 = on_request, 2 = only_code
 
     @Getter(AccessLevel.PACKAGE) private final List<ServerSocketConnection> connections = Collections.synchronizedList(new ArrayList<>());
-    private final Map<String, ServerSocketConnection> pendingJoinRequests = Collections.synchronizedMap(new HashMap<>());
+    private final Map<String, PendingJoinRequest> pendingJoinRequests = new HashMap<>();
     @Getter(AccessLevel.PACKAGE) private final GameLogic gameLogic = new GameLogic(this);
 
     private static final Set<String> ALLOWED_EMOJI_REACTIONS = Set.of("🖕", "❤️", "😠", "😭");
@@ -110,17 +110,35 @@ public class Lobby {
         sendInfoToAll(new ReceiveChatMessageResponse(obj.message(), obj.user()));
     }
 
-    void addPendingJoinRequest(String username, ServerSocketConnection connection) {
-        pendingJoinRequests.put(username, connection);
+    boolean addPendingJoinRequest(String username, ServerSocketConnection connection, UserRequestsJoinLobbyResponse response) {
+        synchronized (pendingJoinRequests) {
+            if (pendingJoinRequests.containsKey(username)) {
+                return false;
+            }
+            pendingJoinRequests.put(username, new PendingJoinRequest(connection, response));
+            return true;
+        }
     }
 
     ServerSocketConnection removePendingJoinRequest(String username) {
-        return pendingJoinRequests.remove(username);
+        synchronized (pendingJoinRequests) {
+            PendingJoinRequest request = pendingJoinRequests.remove(username);
+            return request == null ? null : request.connection();
+        }
     }
 
-    boolean containsPendingJoinRequest(String username) {
-        return pendingJoinRequests.containsKey(username);
+    boolean removePendingJoinRequest(String username, UserRequestsJoinLobbyResponse response) {
+        synchronized (pendingJoinRequests) {
+            PendingJoinRequest request = pendingJoinRequests.get(username);
+            if (request == null || request.response() != response) {
+                return false;
+            }
+            pendingJoinRequests.remove(username);
+            return true;
+        }
     }
+
+    private record PendingJoinRequest(ServerSocketConnection connection, UserRequestsJoinLobbyResponse response) { }
 
     void sendEmojiReaction(ServerSocketConnection sender, String emoji) {
         if (sender == null || !connections.contains(sender)) {
@@ -145,6 +163,7 @@ public class Lobby {
         }
 
         User user = connection.getUser();
+        connection.setReady(false);
         connections.remove(connection);
 
         try {
@@ -301,6 +320,7 @@ public class Lobby {
     }
 
     void addConnection(ServerSocketConnection connection) {
+        connection.setReady(false);
         connections.add(connection);
     }
     void removeConnection(ServerSocketConnection connection) {
