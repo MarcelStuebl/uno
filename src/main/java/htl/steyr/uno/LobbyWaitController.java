@@ -725,6 +725,7 @@ public class LobbyWaitController implements Initializable {
 
     public void kickedFromLobby() {
         Platform.runLater(() -> {
+            cancelStartCountdown();
             try {
                 intentionalClose = true;
                 FXMLLoader loader = new FXMLLoader(
